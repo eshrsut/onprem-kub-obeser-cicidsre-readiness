@@ -1,0 +1,43 @@
+all:
+  children:
+    management:
+      hosts:
+        gitlab:
+          ansible_host: 192.168.1.10
+          ansible_user: ubuntu
+        rancher:
+          ansible_host: 192.168.1.11
+          ansible_user: ubuntu
+        ansible:
+          ansible_host: 192.168.1.12
+          ansible_user: ubuntu
+
+    kubernetes:
+      children:
+        control_plane:
+          hosts:
+            k8s-control-1:
+              ansible_host: 192.168.1.20
+              ansible_user: ubuntu
+            k8s-control-2:
+              ansible_host: 192.168.1.21
+              ansible_user: ubuntu
+            k8s-control-3:
+              ansible_host: 192.168.1.22
+              ansible_user: ubuntu
+
+        workers:
+          hosts:
+            k8s-worker-1:
+              ansible_host: 192.168.1.30
+              ansible_user: ubuntu
+            k8s-worker-2:
+              ansible_host: 192.168.1.31
+              ansible_user: ubuntu
+            k8s-worker-3:
+              ansible_host: 192.168.1.32
+              ansible_user: ubuntu
+
+  vars:
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+    ansible_python_interpreter: /usr/bin/python3

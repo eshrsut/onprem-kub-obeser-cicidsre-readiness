@@ -1,0 +1,85 @@
+---
+- name: Install and Configure Rancher
+  hosts: rancher
+  become: yes
+  vars:
+    rancher_version: "2.8.0"
+    rancher_hostname: "rancher.local"
+    rancher_admin_password: "{{ vault_rancher_admin_password | default('ChangeMe123!') }}"
+
+  tasks:
+    - name: Install Docker (if not already installed)
+      include_tasks: ../tasks/docker-install.yml
+
+    - name: Create Rancher data directory
+      file:
+        path: /opt/rancher
+        state: directory
+        mode: '0755'
+
+    - name: Run Rancher server
+      docker_container:
+        name: rancher
+        image: "rancher/rancher:{{ rancher_version }}"
+        state: started
+        restart_policy: always
+        privileged: yes
+        volumes:
+          - /opt/rancher:/var/lib/rancher
+        ports:
+          - "80:80"
+          - "443:443"
+        env:
+          CATTLE_SYSTEM_DEFAULT_REGISTRY: ""
+        networks:
+          - name: rancher
+
+    - name: Create Docker network for Rancher
+      docker_network:
+        name: rancher
+        state: present
+
+    - name: Wait for Rancher to be ready
+      uri:
+        url: "https://{{ rancher_hostname }}/ping"
+        method: GET
+        status_code: 200
+        validate_certs: no
+      register: result
+      until: result.status == 200
+      retries: 30
+      delay: 10
+      ignore_errors: yes
+
+    - name: Get Rancher bootstrap password
+      shell: |
+        docker logs rancher 2>&1 | grep "Bootstrap Password:" | tail -1 | awk '{print $NF}'
+      register: bootstrap_password
+      changed_when: false
+
+    - name: Display bootstrap information
+      debug:
+        msg:
+          - "Rancher is ready!"
+          - "Access Rancher at: https://{{ rancher_hostname }}"
+          - "Bootstrap Password: {{ bootstrap_password.stdout }}"
+          - "Please complete the setup in the Rancher UI"
+
+    - name: Install Rancher CLI (optional)
+      block:
+        - name: Download Rancher CLI
+          get_url:
+            url: "https://github.com/rancher/cli/releases/download/v{{ rancher_cli_version | default('2.8.0') }}/rancher-linux-amd64-v{{ rancher_cli_version | default('2.8.0') }}.tar.gz"
+            dest: /tmp/rancher-cli.tar.gz
+
+        - name: Extract Rancher CLI
+          unarchive:
+            src: /tmp/rancher-cli.tar.gz
+            dest: /usr/local/bin
+            remote_src: yes
+            creates: /usr/local/bin/rancher
+
+        - name: Make Rancher CLI executable
+          file:
+            path: /usr/local/bin/rancher
+            mode: '0755'

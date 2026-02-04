@@ -1,0 +1,56 @@
+# vSphere Configuration
+vsphere_server              = "vcenter.example.com"
+vsphere_user                = "administrator@vsphere.local"
+vsphere_password            = "your-password"
+vsphere_allow_unverified_ssl = false
+
+# Infrastructure Configuration
+datacenter = "Datacenter"
+cluster    = "Cluster"
+datastore  = "datastore1"
+network    = "VM Network"
+
+# VM Template
+vm_template = "ubuntu-22.04-template"
+
+# Network Configuration
+vm_gateway     = "192.168.1.1"
+vm_dns_servers = ["8.8.8.8", "8.8.4.4"]
+vm_netmask     = 24
+vm_domain      = "local"
+
+# SSH Configuration
+vm_ssh_user     = "ubuntu"
+vm_ssh_password = "your-ssh-password"
+
+# GitLab VM
+gitlab_vm_ip   = "192.168.1.10"
+gitlab_vm_cpu  = 4
+gitlab_vm_memory = 8192
+gitlab_vm_disk = 100
+
+# Rancher VM
+rancher_vm_ip   = "192.168.1.11"
+rancher_vm_cpu  = 4
+rancher_vm_memory = 8192
+rancher_vm_disk = 80
+
+# Ansible VM
+ansible_vm_ip   = "192.168.1.12"
+ansible_vm_cpu  = 2
+ansible_vm_memory = 4096
+ansible_vm_disk = 40
+
+# Kubernetes Control Plane
+k8s_control_count = 3
+k8s_control_ips   = ["192.168.1.20", "192.168.1.21", "192.168.1.22"]
+k8s_control_cpu  = 4
+k8s_control_memory = 8192
+k8s_control_disk = 100
+
+# Kubernetes Workers
+k8s_worker_count = 3
+k8s_worker_ips   = ["192.168.1.30", "192.168.1.31", "192.168.1.32"]
+k8s_worker_cpu   = 4
+k8s_worker_memory = 16384
+k8s_worker_disk  = 200

@@ -1,0 +1,78 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+*.tfplan
+*.tfvars.backup
+
+# Ansible
+*.retry
+.vault_pass
+ansible/inventory/production.yml
+ansible/inventory/*/production.yml
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+
+# Secrets and sensitive files
+*.pem
+*.key
+*.crt
+.env
+.env.local
+secrets/
+*.secret
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Backups
+backups/
+*.backup
+*.bak
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node modules (if any)
+node_modules/
+
+# Helm
+*.tgz
+
+# Local test files
+local-test/
+test-output/

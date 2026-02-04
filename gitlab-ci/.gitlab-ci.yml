@@ -1,0 +1,183 @@
+stages:
+  - validate
+  - build
+  - test
+  - deploy-infrastructure
+  - deploy-platform
+  - deploy-applications
+  - verify
+
+variables:
+  TERRAFORM_VERSION: "1.6.0"
+  ANSIBLE_VERSION: "latest"
+  KUBECTL_VERSION: "1.28.0"
+  HELM_VERSION: "3.12.0"
+
+# Infrastructure Pipeline
+infrastructure:plan:
+  stage: validate
+  image: hashicorp/terraform:${TERRAFORM_VERSION}
+  before_script:
+    - cd terraform
+    - terraform init
+  script:
+    - terraform validate
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - terraform/tfplan
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - main
+
+infrastructure:apply:
+  stage: deploy-infrastructure
+  image: hashicorp/terraform:${TERRAFORM_VERSION}
+  before_script:
+    - cd terraform
+    - terraform init
+  script:
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - infrastructure:plan
+  environment:
+    name: production
+    action: start
+  when: manual
+  only:
+    - main
+
+# Ansible Configuration Pipeline
+ansible:lint:
+  stage: validate
+  image: cytopia/ansible-lint:latest
+  script:
+    - ansible-lint ansible/playbooks/
+  only:
+    - merge_requests
+    - main
+
+ansible:deploy:
+  stage: deploy-platform
+  image: alpine/ansible:${ANSIBLE_VERSION}
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $ANSIBLE_HOST >> ~/.ssh/known_hosts
+  script:
+    - cd ansible
+    - ansible-playbook -i inventory/production.yml playbooks/base-setup.yml
+  environment:
+    name: production
+  when: manual
+  only:
+    - main
+
+# Kubernetes Deployment Pipeline
+kubernetes:deploy-platform:
+  stage: deploy-platform
+  image: bitnami/kubectl:${KUBECTL_VERSION}
+  before_script:
+    - kubectl version --client
+    - echo "$KUBECONFIG" | base64 -d > kubeconfig
+    - export KUBECONFIG=./kubeconfig
+  script:
+    - kubectl get nodes
+    - kubectl apply -f kubernetes/keycloak/
+    - kubectl apply -f kubernetes/vault/
+    - kubectl apply -f observability/
+  environment:
+    name: production
+  when: manual
+  only:
+    - main
+
+kubernetes:deploy-applications:
+  stage: deploy-applications
+  image: bitnami/kubectl:${KUBECTL_VERSION}
+  before_script:
+    - kubectl version --client
+    - echo "$KUBECONFIG" | base64 -d > kubeconfig
+    - export KUBECONFIG=./kubeconfig
+  script:
+    - |
+      for app in kubernetes/applications/*/; do
+        if [ -f "$app/deployment.yaml" ]; then
+          kubectl apply -f "$app"
+        fi
+      done
+  environment:
+    name: production
+  when: manual
+  only:
+    - main
+
+# Application Build Pipeline
+build:docker:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - |
+      if [ -f "Dockerfile" ]; then
+        docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+        docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+        docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA $CI_REGISTRY_IMAGE:latest
+        docker push $CI_REGISTRY_IMAGE:latest
+      fi
+  only:
+    - main
+    - develop
+
+# Verification Pipeline
+verify:health-checks:
+  stage: verify
+  image: curlimages/curl:latest
+  script:
+    - |
+      # Check Kubernetes cluster health
+      kubectl get nodes
+      kubectl get pods --all-namespaces
+      
+      # Check application health endpoints
+      # Add your health check endpoints here
+  environment:
+    name: production
+  only:
+    - main
+
+# Multi-Project Pipeline Template
+.kubernetes_deploy_template: &kubernetes_deploy
+  stage: deploy-applications
+  image: bitnami/kubectl:${KUBECTL_VERSION}
+  before_script:
+    - kubectl version --client
+    - echo "$KUBECONFIG" | base64 -d > kubeconfig
+    - export KUBECONFIG=./kubeconfig
+  environment:
+    name: ${CI_PROJECT_NAME}
+  when: manual
+
+# Example: Application-specific deployment
+deploy:app1:
+  <<: *kubernetes_deploy
+  script:
+    - kubectl apply -f kubernetes/applications/app1/
+  only:
+    - main
+    - app1
+
+deploy:app2:
+  <<: *kubernetes_deploy
+  script:
+    - kubectl apply -f kubernetes/applications/app2/
+  only:
+    - main
+    - app2

@@ -1,0 +1,112 @@
+# Custom Metrics Definitions
+
+# Example: Application-specific metrics
+# These should be exposed by your applications via Prometheus format
+
+# HTTP Request Metrics
+http_requests_total:
+  type: counter
+  description: "Total number of HTTP requests"
+  labels:
+    - method      # GET, POST, PUT, DELETE, etc.
+    - endpoint    # /api/users, /api/orders, etc.
+    - status_code # 200, 404, 500, etc.
+    - service     # Service name
+
+http_request_duration_seconds:
+  type: histogram
+  description: "HTTP request duration in seconds"
+  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+  labels:
+    - method
+    - endpoint
+    - status_code
+    - service
+
+# Business Metrics
+orders_processed_total:
+  type: counter
+  description: "Total number of orders processed"
+  labels:
+    - status         # pending, completed, failed
+    - payment_method # credit_card, paypal, etc.
+    - service
+
+order_processing_duration_seconds:
+  type: histogram
+  description: "Order processing time in seconds"
+  buckets: [1, 5, 10, 30, 60, 120, 300]
+  labels:
+    - status
+    - service
+
+# Database Metrics
+db_connections_active:
+  type: gauge
+  description: "Active database connections"
+  labels:
+    - database
+    - service
+
+db_query_duration_seconds:
+  type: histogram
+  description: "Database query duration"
+  buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5]
+  labels:
+    - database
+    - query_type
+    - service
+
+# Cache Metrics
+cache_hits_total:
+  type: counter
+  description: "Total cache hits"
+  labels:
+    - cache_name
+    - service
+
+cache_misses_total:
+  type: counter
+  description: "Total cache misses"
+  labels:
+    - cache_name
+    - service
+
+cache_size_bytes:
+  type: gauge
+  description: "Cache size in bytes"
+  labels:
+    - cache_name
+    - service
+
+# Queue Metrics
+queue_size:
+  type: gauge
+  description: "Queue size"
+  labels:
+    - queue_name
+    - service
+
+queue_processing_duration_seconds:
+  type: histogram
+  description: "Queue processing duration"
+  buckets: [0.1, 0.5, 1, 5, 10, 30, 60]
+  labels:
+    - queue_name
+    - service
+
+# Example Prometheus ServiceMonitor for custom metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: application-metrics
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app: my-application
+  endpoints:
+  - port: metrics
+    path: /metrics
+    interval: 30s

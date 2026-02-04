@@ -1,0 +1,114 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: infrastructure-alerts
+  namespace: monitoring
+spec:
+  groups:
+  - name: infrastructure
+    interval: 30s
+    rules:
+    - alert: KubernetesNodeDown
+      expr: up{job="node-exporter"} == 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Kubernetes node is down"
+        description: "Node {{ $labels.instance }} has been down for more than 5 minutes"
+
+    - alert: HighCPUUsage
+      expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High CPU usage on node"
+        description: "CPU usage on {{ $labels.instance }} is above 80%"
+
+    - alert: HighMemoryUsage
+      expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage on node"
+        description: "Memory usage on {{ $labels.instance }} is above 85%"
+
+    - alert: DiskSpaceLow
+      expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 15
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Low disk space"
+        description: "Disk space on {{ $labels.instance }} is below 15%"
+
+  - name: application
+    interval: 30s
+    rules:
+    - alert: PodCrashLooping
+      expr: rate(kube_pod_container_status_restarts_total[15m]) > 0
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Pod is crash looping"
+        description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is restarting frequently"
+
+    - alert: PodNotReady
+      expr: kube_pod_status_phase{phase!="Running"} == 1
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Pod is not ready"
+        description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has been not ready for more than 10 minutes"
+
+    - alert: HighErrorRate
+      expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High error rate"
+        description: "Error rate is above 5% for {{ $labels.service }}"
+
+    - alert: HighLatency
+      expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency"
+        description: "P95 latency is above 1s for {{ $labels.service }}"
+
+  - name: database
+    interval: 30s
+    rules:
+    - alert: DatabaseDown
+      expr: up{job=~"postgresql|mongodb"} == 0
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Database is down"
+        description: "Database {{ $labels.job }} is not responding"
+
+    - alert: DatabaseConnectionHigh
+      expr: pg_stat_database_numbackends > 80
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High database connections"
+        description: "PostgreSQL has more than 80 active connections"
+
+    - alert: DatabaseReplicationLag
+      expr: pg_replication_lag > 5
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Database replication lag"
+        description: "PostgreSQL replication lag is above 5 seconds"
