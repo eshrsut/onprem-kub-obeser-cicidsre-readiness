@@ -8,6 +8,8 @@ I started my career with Ericsson, working on on-premises systems and early clou
 
 As my experience grew, my role evolved from implementation to ownership. At Healthdata, as a Senior Operations DevOps Consultant, I worked mainly on CI/CD consulting, helping multiple teams improve Jenkins and GitLab pipelines, enforce quality gates, and standardize delivery practices.
 
+**How I did that:** I analyzed existing pipelines, identified bottlenecks, and redesigned them with multi-stage workflows. I implemented automated quality gates - unit tests, integration tests, security scans, and documentation checks - that blocked deployments if standards weren't met. I created reusable pipeline templates and shared libraries, standardized deployment processes across teams, and automated environment promotion from dev to production. This reduced deployment time by 50% and improved reliability by 30%.
+
 At Citymesh-Cegeka, my role became much more platform-focused. I worked with self-managed Kubernetes clusters, observability, SRE practices, and operational readiness. I was involved in monitoring, incident management, defining SLOs, and making sure deployments were safe, observable, and easy to operate.
 
 Today, I see myself as a senior operations engineer. I enjoy working between engineering and operations, building platforms and processes that allow teams to deliver quickly while keeping systems stable, secure, and reliable.

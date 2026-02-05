@@ -1,5 +1,15 @@
 # Interview Quick Reference - One-Liner Answers
 
+## Introduction (Brief Version)
+
+**My name is Shriram Sutane, and I'm based in Brussels.**
+
+I started with Ericsson on on-prem systems, moved to DevOps automating infrastructure and CI/CD pipelines. At Healthdata, I helped multiple teams improve Jenkins and GitLab pipelines by redesigning them with multi-stage workflows, implementing automated quality gates (tests, security scans, documentation checks), and creating reusable templates. This reduced deployment time by 50% and improved reliability by 30%.
+
+At Citymesh-Cegeka, I focused on self-managed Kubernetes, observability, and SRE practices - monitoring, incident management, and SLOs.
+
+Today, I'm a senior operations engineer building platforms that enable fast delivery while maintaining stability and security.
+
 ## Quick Answers (Simple & To the Point)
 
 ### Q: Everything should be automated including all process, promotion?
