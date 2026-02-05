@@ -74,6 +74,30 @@ At Healthdata, I implemented this end-to-end, reducing deployment time from 2 we
 
 ---
 
+### Q: Explain Harness CI and ArgoCD for deployment?
+
+**Answer:** Harness CI builds Docker images, runs tests, pushes to registry, updates Git manifests. ArgoCD monitors Git, detects changes, syncs to Kubernetes automatically. GitOps approach - Git is single source of truth. Benefits: separation of CI/CD, automatic sync, easy rollback via Git revert. At Healthdata, integrated ArgoCD with GitLab CI for GitOps workflows.
+
+---
+
+### Q: How do you implement CI/CD with Harness and ArgoCD on private cloud?
+
+**Answer:** Deploy Harness CI on Kubernetes/VM, configure runners. Deploy ArgoCD on Kubernetes, configure Git access. Harness CI builds images, updates GitOps repo with new tags. ArgoCD monitors Git, auto-syncs to cluster. Multi-environment: dev auto-sync, staging/prod manual approval. Rollback via Git revert or ArgoCD CLI.
+
+---
+
+### Q: What are differences between Harness CI and GitLab CI/CD?
+
+**Answer:** Harness CI: enterprise features, test intelligence, built-in security, commercial license. GitLab CI/CD: open-source, integrated Git repo, YAML pipelines, extensive plugins. Harness better for enterprise compliance, GitLab better for integrated Git+CI/CD. At Healthdata, used GitLab CI/CD for cost-effectiveness and team familiarity.
+
+---
+
+### Q: Explain ArgoCD GitOps approach and deployment strategies?
+
+**Answer:** GitOps: Git as single source of truth, declarative configs, automated sync. ArgoCD syncs Git state to cluster. Strategies: manual sync (production), automatic sync (dev/staging), sync waves (dependency order). Rollback via Git revert or ArgoCD CLI. Multi-cluster support. At Healthdata, implemented GitOps with zero-downtime deployments.
+
+---
+
 ## Key Numbers to Mention
 
 - **85%** infrastructure automation

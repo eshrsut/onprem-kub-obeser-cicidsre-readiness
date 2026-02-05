@@ -617,6 +617,320 @@ At Citymesh-Cegeka, I implemented observability stack:
 
 ---
 
+## Additional Interview Questions
+
+### Q10: Explain Harness CI and ArgoCD for deployment
+
+**Answer:**
+
+**Harness CI:**
+Harness CI is a cloud-native CI/CD platform that automates build, test, and deployment processes. It provides:
+- Pipeline as Code (YAML-based)
+- Built-in security scanning
+- Test intelligence and optimization
+- Multi-cloud support
+- Integration with various source control systems
+
+**ArgoCD:**
+ArgoCD is a GitOps continuous delivery tool for Kubernetes. It:
+- Syncs applications from Git repositories to Kubernetes clusters
+- Monitors Git repositories for changes
+- Automatically deploys when changes are detected
+- Provides UI and CLI for application management
+- Supports multiple sync strategies (manual, automatic, sync waves)
+
+**How They Work Together:**
+
+1. **CI Phase (Harness):**
+   - Harness CI builds Docker images from source code
+   - Runs tests (unit, integration, security)
+   - Pushes images to container registry
+   - Updates Kubernetes manifests in Git repository
+   - Commits changes to Git (GitOps repository)
+
+2. **CD Phase (ArgoCD):**
+   - ArgoCD monitors Git repository for changes
+   - Detects updated manifests
+   - Syncs changes to Kubernetes cluster
+   - Performs health checks
+   - Rolls back if health checks fail
+
+**Example Workflow:**
+```
+Developer Push → Harness CI Pipeline Triggered
+    ↓
+Build Stage: Docker build, push to registry
+    ↓
+Test Stage: Run tests, security scans
+    ↓
+Update Git: Modify Kubernetes manifests with new image tag
+    ↓
+Commit to Git: Push updated manifests to GitOps repo
+    ↓
+ArgoCD Detects: Monitors Git, sees new commit
+    ↓
+ArgoCD Syncs: Applies changes to Kubernetes cluster
+    ↓
+Health Check: Verifies deployment success
+    ↓
+Rollback: If health check fails, auto-rollback
+```
+
+**Benefits:**
+- Separation of CI and CD concerns
+- GitOps approach (Git as single source of truth)
+- Automatic synchronization
+- Rollback capabilities
+- Multi-cluster support
+- Audit trail in Git
+
+**Example from my experience:**
+At Healthdata, I integrated ArgoCD with GitLab CI. GitLab CI built images and updated Helm charts in Git. ArgoCD automatically synced to Kubernetes clusters. This enabled GitOps workflows with automatic deployments and easy rollbacks.
+
+---
+
+### Q11: How do you implement CI/CD with Harness and ArgoCD on private cloud?
+
+**Answer:**
+
+**Architecture Setup:**
+
+1. **Harness CI Installation:**
+   - Deploy Harness CI on Kubernetes or VM
+   - Configure Harness Runners (Kubernetes executors)
+   - Set up container registry integration
+   - Configure Git repository access
+
+2. **ArgoCD Installation:**
+   - Deploy ArgoCD on Kubernetes cluster
+   - Configure Git repository access
+   - Set up RBAC for teams
+   - Configure application definitions
+
+3. **GitOps Repository:**
+   - Separate Git repository for Kubernetes manifests
+   - Structure: `apps/<app-name>/<environment>/`
+   - Helm charts or raw YAML manifests
+   - Environment-specific values files
+
+**Implementation Steps:**
+
+**Step 1: Harness CI Pipeline:**
+```yaml
+# Harness pipeline YAML
+pipeline:
+  stages:
+    - stage:
+        name: Build
+        steps:
+          - step:
+              type: BuildAndPushDockerRegistry
+              image: myapp
+              tag: <+pipeline.sequenceId>
+    
+    - stage:
+        name: Test
+        steps:
+          - step:
+              type: RunTests
+              command: pytest
+    
+    - stage:
+        name: Update GitOps
+        steps:
+          - step:
+              type: UpdateManifests
+              gitRepo: gitops-repo
+              path: apps/myapp/prod/
+              imageTag: <+pipeline.sequenceId>
+```
+
+**Step 2: ArgoCD Application:**
+```yaml
+# ArgoCD Application manifest
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp-prod
+spec:
+  project: default
+  source:
+    repoURL: https://git.example.com/gitops-repo
+    targetRevision: main
+    path: apps/myapp/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+```
+
+**Step 3: Deployment Flow:**
+1. Developer pushes code
+2. Harness CI builds image, tags with build number
+3. Harness updates GitOps repo with new image tag
+4. ArgoCD detects Git change
+5. ArgoCD syncs to Kubernetes cluster
+6. Health checks verify deployment
+7. Auto-rollback if health checks fail
+
+**Multi-Environment Promotion:**
+- Dev: Auto-sync on Git change
+- Staging: Manual sync approval
+- Production: Manual sync + additional checks
+
+**Benefits:**
+- Git as single source of truth
+- Automatic synchronization
+- Easy rollback (Git revert)
+- Multi-cluster support
+- Audit trail in Git
+
+---
+
+### Q12: What are the differences between Harness CI and GitLab CI/CD?
+
+**Answer:**
+
+**Harness CI:**
+- **Focus:** Enterprise CI/CD with built-in security and compliance
+- **Features:** Test intelligence, security scanning, cost optimization
+- **UI:** Rich web interface with drag-and-drop pipeline builder
+- **Pricing:** Commercial license required
+- **Integration:** Strong integration with cloud providers
+- **Use Case:** Enterprise environments needing compliance and security
+
+**GitLab CI/CD:**
+- **Focus:** Open-source CI/CD integrated with Git repository
+- **Features:** Git repository + CI/CD in one platform
+- **UI:** Web interface with YAML-based pipelines
+- **Pricing:** Open-source available, enterprise features require license
+- **Integration:** Strong Git integration, extensive plugin ecosystem
+- **Use Case:** Development teams wanting integrated Git + CI/CD
+
+**Key Differences:**
+
+| Feature | Harness CI | GitLab CI/CD |
+|---------|-----------|--------------|
+| **Source Control** | External (GitHub, GitLab, Bitbucket) | Built-in Git repository |
+| **Pipeline Definition** | YAML + UI builder | YAML-based |
+| **Test Intelligence** | Built-in test optimization | Manual configuration |
+| **Security Scanning** | Built-in security features | Requires integration |
+| **Cost Optimization** | Built-in cost tracking | Manual optimization |
+| **Open Source** | No | Yes (CE edition) |
+| **GitOps** | Requires ArgoCD integration | Can work with ArgoCD |
+
+**When to Use Which:**
+
+**Use Harness CI when:**
+- Need enterprise features (compliance, security)
+- Want test intelligence and optimization
+- Need cost tracking and optimization
+- Working with multiple cloud providers
+
+**Use GitLab CI/CD when:**
+- Want integrated Git + CI/CD
+- Prefer open-source solution
+- Team already uses GitLab
+- Need extensive plugin ecosystem
+
+**Example from my experience:**
+At Healthdata, I used GitLab CI/CD because teams already used GitLab for source control. At Citymesh-Cegeka, I evaluated Harness CI for enterprise features but chose GitLab CI/CD for cost-effectiveness and team familiarity.
+
+---
+
+### Q13: Explain ArgoCD GitOps approach and deployment strategies
+
+**Answer:**
+
+**GitOps Principles:**
+1. **Git as Single Source of Truth:** All infrastructure and application configs in Git
+2. **Declarative Configuration:** Desired state defined in Git
+3. **Automated Synchronization:** ArgoCD syncs Git state to cluster
+4. **Observable:** All changes tracked in Git history
+
+**ArgoCD Architecture:**
+```
+Git Repository (GitOps Repo)
+    ↓
+ArgoCD Application Controller
+    ↓
+Kubernetes API Server
+    ↓
+Application Pods
+```
+
+**Deployment Strategies:**
+
+1. **Manual Sync:**
+   - ArgoCD monitors Git but doesn't auto-sync
+   - Manual sync via UI or CLI
+   - Good for production environments
+
+2. **Automatic Sync:**
+   - ArgoCD auto-syncs when Git changes detected
+   - Good for dev/staging environments
+   - Can enable auto-prune and self-heal
+
+3. **Sync Waves:**
+   - Control order of resource deployment
+   - Use annotations: `argocd.argoproj.io/sync-wave: "1"`
+   - Ensures dependencies deploy first
+
+4. **Sync Policies:**
+   - **Auto-create namespace:** Creates namespace if missing
+   - **Auto-prune:** Removes resources not in Git
+   - **Self-heal:** Reverts manual changes to match Git
+   - **Skip hooks:** Skip Helm hooks during sync
+
+**Example ArgoCD Application:**
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp
+spec:
+  project: default
+  source:
+    repoURL: https://git.example.com/gitops
+    targetRevision: main
+    path: apps/myapp
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+```
+
+**Rollback Strategy:**
+- Git revert to previous commit
+- ArgoCD detects change and syncs
+- Or use ArgoCD CLI: `argocd app rollback myapp <revision>`
+
+**Multi-Cluster Deployment:**
+- One ArgoCD instance can manage multiple clusters
+- Different applications sync to different clusters
+- Cluster-specific configurations via values files
+
+**Example from my experience:**
+At Healthdata, I implemented GitOps with ArgoCD:
+- GitOps repository with Helm charts
+- ArgoCD syncing to 4 environments (dev, test, acc, prod)
+- Automatic sync for dev/test, manual for acc/prod
+- Rollback via Git revert or ArgoCD CLI
+- Result: Zero-downtime deployments with easy rollbacks
+
+---
+
 ## Additional Talking Points
 
 - **Experience with Job Requirements:**
